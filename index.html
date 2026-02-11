@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>🛒 Groceries List</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-primary: #1a1a1a;
+      --bg-secondary: #242424;
+      --bg-tertiary: #2d2d2d;
+      --text-primary: #e8e8e8;
+      --text-secondary: #a0a0a0;
+      --text-dim: #707070;
+      --border: #3a3a3a;
+      --accent: #4a9eff;
+      --accent-hover: #6ab0ff;
+      --success: #4caf50;
+      --danger: #f44336;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      padding: 1.5rem 1rem;
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .app-header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    .progress {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      background-color: var(--bg-tertiary);
+      padding: 0.4rem 0.8rem;
+      border-radius: 1rem;
+    }
+
+    .input-container {
+      position: sticky;
+      top: 5rem;
+      z-index: 99;
+      background-color: var(--bg-primary);
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-input {
+      width: 100%;
+      padding: 1rem;
+      font-size: 1rem;
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .item-input:focus {
+      border-color: var(--accent);
+    }
+
+    .item-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .suggestions {
+      position: absolute;
+      top: calc(100% - 1rem);
+      left: 1rem;
+      right: 1rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 0.5rem 0.5rem;
+      max-height: 250px;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      display: none;
+    }
+
+    .suggestions.show {
+      display: block;
+    }
+
+    .suggestion-item {
+      padding: 0.8rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.15s;
+    }
+
+    .suggestion-item:hover,
+    .suggestion-item.selected {
+      background-color: var(--bg-tertiary);
+    }
+
+    .suggestion-item.disabled {
+      color: var(--text-dim);
+      cursor: default;
+    }
+
+    .suggestion-category {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .app-main {
+      flex: 1;
+      padding: 1rem;
+      padding-bottom: 2rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+    }
+
+    .hint {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      margin-top: 0.5rem;
+    }
+
+    .category-section {
+      margin-bottom: 2rem;
+    }
+
+    .category-header {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .grocery-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      transition: opacity 0.2s;
+      min-height: 56px;
+    }
+
+    .grocery-item.checked {
+      opacity: 0.5;
+    }
+
+    .grocery-item.checked .item-text {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .item-checkbox {
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      width: 24px;
+      height: 24px;
+    }
+
+    .item-checkbox input {
+      opacity: 0;
+      position: absolute;
+      cursor: pointer;
+      width: 24px;
+      height: 24px;
+    }
+
+    .checkmark {
+      display: block;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-radius: 0.25rem;
+      background-color: var(--bg-tertiary);
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .item-checkbox:hover .checkmark {
+      border-color: var(--accent);
+    }
+
+    .item-checkbox input:checked ~ .checkmark {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .item-checkbox input:checked ~ .checkmark::after {
+      content: '✓';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+    }
+
+    .item-text {
+      flex: 1;
+      font-size: 1rem;
+      word-break: break-word;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      transition: background-color 0.2s;
+      color: var(--text-secondary);
+      min-width: 32px;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-tertiary);
+    }
+
+    .btn-delete:hover {
+      color: var(--danger);
+    }
+
+    .grocery-item.editing {
+      flex-wrap: wrap;
+    }
+
+    .edit-input {
+      flex: 1;
+      min-width: 150px;
+      padding: 0.5rem;
+      font-size: 1rem;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--accent);
+      border-radius: 0.25rem;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .edit-category {
+      padding: 0.5rem;
+      font-size: 0.9rem;
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 0.25rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .btn-save {
+      color: var(--success);
+    }
+
+    .btn-cancel {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="app-header">
+      <h1>🛒 Groceries</h1>
+      <div id="progress" class="progress" style="display:none;">0 / 0</div>
+    </header>
+
+    <div class="input-container">
+      <form id="add-form">
+        <input
+          id="item-input"
+          type="text"
+          class="item-input"
+          placeholder="Add item (e.g., carrot x3 500g)..."
+          autocomplete="off"
+        />
+      </form>
+      <div id="suggestions" class="suggestions"></div>
+    </div>
+
+    <main id="main" class="app-main"></main>
+  </div>
+
+  <script>
+    // ===== UTILITIES =====
+    
+    function normalizeName(name) {
+      return name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/œ/g, 'oe')
+        .replace(/æ/g, 'ae')
+        .replace(/[^\w\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function capitalize(text) {
+      if (!text) return text;
+      return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+    }
+
+    function parseInput(rawText) {
+      let cleanText = rawText.trim();
+      let qty = null;
+      let weightValue = null;
+      let weightUnit = null;
+
+      // Extract quantity
+      const qtyRegex = /\bx\s*(\d+)\b|\b(\d+)\s*x\b/gi;
+      const qtyMatch = qtyRegex.exec(cleanText);
+      if (qtyMatch) {
+        qty = parseInt(qtyMatch[1] || qtyMatch[2], 10);
+        cleanText = cleanText.replace(qtyMatch[0], ' ').trim();
+      }
+
+      // Extract weight
+      const weightRegex = /\b(\d+(?:\.\d+)?)\s*(mg|g|kg|ml|cl|l)\b/gi;
+      const weightMatch = weightRegex.exec(cleanText);
+      if (weightMatch) {
+        weightValue = parseFloat(weightMatch[1]);
+        weightUnit = weightMatch[2].toLowerCase();
+        cleanText = cleanText.replace(weightMatch[0], ' ').trim();
+      }
+
+      cleanText = cleanText.replace(/\s+/g, ' ').trim();
+
+      return { cleanName: cleanText, qty, weightValue, weightUnit };
+    }
+
+    function formatItemDisplay(name, qty, weightValue, weightUnit) {
+      const parts = [capitalize(name)];
+      if (qty !== null) parts[0] = `${parts[0]} × ${qty}`;
+      if (weightValue !== null && weightUnit !== null) {
+        parts.push(`${weightValue} ${weightUnit}`);
+      }
+      return parts.join(' • ');
+    }
+
+    // ===== CATEGORIZATION =====
+    
+    const CATEGORIES = [
+      'Fruits & Vegetables',
+      'Meat & Fish',
+      'Dairy Products',
+      'Bakery',
+      'Frozen Food',
+      'Pantry / Condiments',
+      'Drinks',
+      'Other'
+    ];
+
+    const CATEGORY_KEYWORDS = {
+      'Fruits & Vegetables': ['apple', 'banana', 'avocado', 'tomato', 'carrot', 'broccoli', 'spinach', 'orange', 'grape', 'strawberry', 'potato', 'onion', 'garlic', 'lettuce', 'cucumber', 'pepper', 'zucchini', 'pomme', 'banane', 'tomate', 'carotte', 'epinard', 'salade', 'courgette', 'poivron', 'oignon', 'ail', 'fruit', 'legume'],
+      'Meat & Fish': ['chicken', 'beef', 'steak', 'turkey', 'bacon', 'ham', 'pork', 'salmon', 'tuna', 'cod', 'shrimp', 'fish', 'meat', 'poulet', 'boeuf', 'dinde', 'lardon', 'jambon', 'porc', 'saumon', 'thon', 'crevette', 'poisson', 'viande'],
+      'Dairy Products': ['milk', 'cheese', 'yogurt', 'yoghurt', 'butter', 'cream', 'egg', 'lait', 'fromage', 'yaourt', 'beurre', 'creme', 'oeuf'],
+      'Bakery': ['bread', 'baguette', 'roll', 'croissant', 'brioche', 'bagel', 'muffin', 'pain', 'petit pain'],
+      'Frozen Food': ['frozen', 'ice cream', 'nugget', 'surgele', 'glace'],
+      'Pantry / Condiments': ['pasta', 'rice', 'flour', 'sugar', 'salt', 'pepper', 'cereal', 'oat', 'lentil', 'olive oil', 'oil', 'vinegar', 'sauce', 'pate', 'riz', 'farine', 'sucre', 'sel', 'poivre', 'cereale', 'avoine', 'lentille', 'huile'],
+      'Drinks': ['water', 'juice', 'soda', 'coffee', 'tea', 'beer', 'wine', 'eau', 'jus', 'cafe', 'the', 'biere', 'vin'],
+      'Other': []
+    };
+
+    let overrides = {};
+
+    function categorizeItem(name) {
+      const normalized = normalizeName(name);
+      
+      if (overrides[normalized]) return overrides[normalized];
+
+      for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+        for (const keyword of keywords) {
+          const normKeyword = normalizeName(keyword);
+          if (normalized.includes(normKeyword) || normKeyword.includes(normalized)) {
+            return category;
+          }
+        }
+      }
+
+      return 'Other';
+    }
+
+    // ===== STORAGE =====
+    
+    const STORAGE_KEYS = {
+      ITEMS: 'groceries.items.v1',
+      DB: 'groceries.db.v1',
+      OVERRIDES: 'groceries.overrides.v1'
+    };
+
+    function loadItems() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.ITEMS);
+        return stored ? JSON.parse(stored) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items));
+    }
+
+    function loadDB() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.DB);
+        return stored ? JSON.parse(stored) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(STORAGE_KEYS.DB, JSON.stringify(db));
+    }
+
+    function loadOverrides() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.OVERRIDES);
+        if (!stored) return {};
+        const arr = JSON.parse(stored);
+        const map = {};
+        arr.forEach(o => map[o.normalizedName] = o.category);
+        return map;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveOverrides(overridesMap) {
+      const arr = Object.entries(overridesMap).map(([normalizedName, category]) => ({
+        normalizedName,
+        category,
+        updatedAt: Date.now()
+      }));
+      localStorage.setItem(STORAGE_KEYS.OVERRIDES, JSON.stringify(arr));
+    }
+
+    // ===== APP STATE =====
+    
+    let items = [];
+    let itemDB = {};
+    let selectedSuggestionIndex = -1;
+    let currentSuggestions = [];
+
+    function init() {
+      items = loadItems();
+      itemDB = loadDB();
+      overrides = loadOverrides();
+      
+      // Seed DB if empty
+      if (Object.keys(itemDB).length === 0) {
+        const seedItems = [
+          { name: 'Apple', category: 'Fruits & Vegetables' },
+          { name: 'Banana', category: 'Fruits & Vegetables' },
+          { name: 'Carrot', category: 'Fruits & Vegetables' },
+          { name: 'Chicken', category: 'Meat & Fish' },
+          { name: 'Milk', category: 'Dairy Products' },
+          { name: 'Bread', category: 'Bakery' },
+          { name: 'Rice', category: 'Pantry / Condiments' },
+          { name: 'Water', category: 'Drinks' },
+          { name: 'Pomme', category: 'Fruits & Vegetables' },
+          { name: 'Poulet', category: 'Meat & Fish' },
+          { name: 'Lait', category: 'Dairy Products' }
+        ];
+        
+        seedItems.forEach(item => {
+          const normalized = normalizeName(item.name);
+          itemDB[normalized] = {
+            normalizedName: normalized,
+            displayName: capitalize(item.name),
+            category: item.category,
+            lastUsedAt: Date.now(),
+            useCount: 0
+          };
+        });
+        saveDB(itemDB);
+      }
+      
+      render();
+    }
+
+    function addItem(rawText) {
+      if (!rawText.trim()) return;
+
+      const parsed = parseInput(rawText);
+      const normalized = normalizeName(parsed.cleanName);
+      const displayName = capitalize(parsed.cleanName);
+      const category = categorizeItem(parsed.cleanName);
+
+      const newItem = {
+        id: Date.now() + Math.random(),
+        nameRaw: rawText,
+        nameNormalized: normalized,
+        nameDisplay: displayName,
+        category: category,
+        checked: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        qty: parsed.qty,
+        weightValue: parsed.weightValue,
+        weightUnit: parsed.weightUnit
+      };
+
+      items.push(newItem);
+      saveItems(items);
+
+      // Update DB
+      if (itemDB[normalized]) {
+        itemDB[normalized].useCount += 1;
+        itemDB[normalized].lastUsedAt = Date.now();
+      } else {
+        itemDB[normalized] = {
+          normalizedName: normalized,
+          displayName: displayName,
+          category: category,
+          lastUsedAt: Date.now(),
+          useCount: 1
+        };
+      }
+      saveDB(itemDB);
+
+      render();
+    }
+
+    function toggleItem(id) {
+      const item = items.find(i => i.id === id);
+      if (item) {
+        item.checked = !item.checked;
+        item.updatedAt = Date.now();
+        saveItems(items);
+        render();
+      }
+    }
+
+    function deleteItem(id) {
+      items = items.filter(i => i.id !== id);
+      saveItems(items);
+      render();
+    }
+
+    function updateItem(id, newNameRaw, newCategory) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      if (newNameRaw !== undefined) {
+        const parsed = parseInput(newNameRaw);
+        const normalized = normalizeName(parsed.cleanName);
+        item.nameRaw = newNameRaw;
+        item.nameNormalized = normalized;
+        item.nameDisplay = capitalize(parsed.cleanName);
+        item.qty = parsed.qty;
+        item.weightValue = parsed.weightValue;
+        item.weightUnit = parsed.weightUnit;
+        
+        if (newCategory === undefined) {
+          item.category = categorizeItem(parsed.cleanName);
+        }
+      }
+
+      if (newCategory !== undefined) {
+        item.category = newCategory;
+        overrides[item.nameNormalized] = newCategory;
+        saveOverrides(overrides);
+      }
+
+      item.updatedAt = Date.now();
+      saveItems(items);
+      render();
+    }
+
+    function getSuggestions(query) {
+      if (query.length < 3) return [];
+      
+      const normalized = normalizeName(query);
+      const matches = [];
+
+      Object.values(itemDB).forEach(entry => {
+        if (entry.normalizedName.includes(normalized)) {
+          matches.push(entry);
+        }
+      });
+
+      matches.sort((a, b) => {
+        const aStarts = a.normalizedName.startsWith(normalized);
+        const bStarts = b.normalizedName.startsWith(normalized);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        return b.useCount - a.useCount;
+      });
+
+      return matches.slice(0, 5);
+    }
+
+    // ===== RENDER =====
+    
+    function render() {
+      const main = document.getElementById('main');
+      const progress = document.getElementById('progress');
+      
+      // Update progress
+      const total = items.length;
+      const checked = items.filter(i => i.checked).length;
+      
+      if (total > 0) {
+        progress.textContent = `${checked} / ${total}`;
+        progress.style.display = 'block';
+      } else {
+        progress.style.display = 'none';
+      }
+
+      // Group by category
+      const grouped = {};
+      CATEGORIES.forEach(cat => grouped[cat] = []);
+      
+      items.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      // Sort items within category
+      Object.values(grouped).forEach(categoryItems => {
+        categoryItems.sort((a, b) => {
+          if (a.checked === b.checked) {
+            return b.createdAt - a.createdAt;
+          }
+          return a.checked ? 1 : -1;
+        });
+      });
+
+      // Render
+      if (total === 0) {
+        main.innerHTML = `
+          <div class="empty-state">
+            <p>Your grocery list is empty</p>
+            <p class="hint">Start adding items above</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      CATEGORIES.forEach(category => {
+        const categoryItems = grouped[category];
+        if (categoryItems.length === 0) return;
+
+        html += `<div class="category-section">`;
+        html += `<h2 class="category-header">${category}</h2>`;
+        html += `<div class="items-list">`;
+        
+        categoryItems.forEach(item => {
+          const displayText = formatItemDisplay(
+            item.nameDisplay,
+            item.qty,
+            item.weightValue,
+            item.weightUnit
+          );
+
+          html += `
+            <div class="grocery-item ${item.checked ? 'checked' : ''}" data-id="${item.id}">
+              <label class="item-checkbox">
+                <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleItem(${item.id})">
+                <span class="checkmark"></span>
+              </label>
+              <span class="item-text">${displayText}</span>
+              <div class="item-actions">
+                <button class="btn btn-delete" onclick="deleteItem(${item.id})">🗑</button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div></div>`;
+      });
+
+      main.innerHTML = html;
+    }
+
+    function renderSuggestions(suggestions) {
+      const suggestionsEl = document.getElementById('suggestions');
+      currentSuggestions = suggestions;
+      selectedSuggestionIndex = -1;
+
+      if (suggestions.length === 0) {
+        suggestionsEl.innerHTML = '<div class="suggestion-item disabled">No suggestions</div>';
+        suggestionsEl.classList.add('show');
+        return;
+      }
+
+      let html = '';
+      suggestions.forEach((sug, index) => {
+        html += `
+          <div class="suggestion-item" data-index="${index}">
+            <span class="suggestion-name">${sug.displayName}</span>
+            <span class="suggestion-category">${sug.category}</span>
+          </div>
+        `;
+      });
+
+      suggestionsEl.innerHTML = html;
+      suggestionsEl.classList.add('show');
+
+      // Add click handlers
+      suggestionsEl.querySelectorAll('.suggestion-item').forEach((el, index) => {
+        el.addEventListener('click', () => {
+          const input = document.getElementById('item-input');
+          input.value = suggestions[index].displayName;
+          suggestionsEl.classList.remove('show');
+          input.focus();
+        });
+      });
+    }
+
+    function hideSuggestions() {
+      document.getElementById('suggestions').classList.remove('show');
+    }
+
+    // ===== EVENT HANDLERS =====
+    
+    document.getElementById('add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('item-input');
+      addItem(input.value);
+      input.value = '';
+      hideSuggestions();
+    });
+
+    document.getElementById('item-input').addEventListener('input', (e) => {
+      const value = e.target.value;
+      if (value.length >= 3) {
+        const suggestions = getSuggestions(value);
+        renderSuggestions(suggestions);
+      } else {
+        hideSuggestions();
+      }
+    });
+
+    document.getElementById('item-input').addEventListener('keydown', (e) => {
+      const suggestionsEl = document.getElementById('suggestions');
+      if (!suggestionsEl.classList.contains('show') || currentSuggestions.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectedSuggestionIndex = Math.min(selectedSuggestionIndex + 1, currentSuggestions.length - 1);
+        updateSelectedSuggestion();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectedSuggestionIndex = Math.max(selectedSuggestionIndex - 1, -1);
+        updateSelectedSuggestion();
+      } else if (e.key === 'Enter' && selectedSuggestionIndex >= 0) {
+        e.preventDefault();
+        const input = document.getElementById('item-input');
+        input.value = currentSuggestions[selectedSuggestionIndex].displayName;
+        hideSuggestions();
+      } else if (e.key === 'Escape') {
+        hideSuggestions();
+      }
+    });
+
+    function updateSelectedSuggestion() {
+      const items = document.querySelectorAll('.suggestion-item');
+      items.forEach((item, index) => {
+        if (index === selectedSuggestionIndex) {
+          item.classList.add('selected');
+        } else {
+          item.classList.remove('selected');
+        }
+      });
+    }
+
+    // Click outside to close suggestions
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.input-container')) {
+        hideSuggestions();
+      }
+    });
+
+    // ===== INITIALIZE =====
+    init();
+  </script>
+</body>
+</html>
